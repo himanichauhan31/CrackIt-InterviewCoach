@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crackit_db
+      POSTGRES_USER: crackit_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - crackit_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crackit_user -d crackit_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/crackit_db
+      DB_USERNAME: crackit_user
+      DB_PASSWORD: ${DB_PASSWORD:-change_me}
+      JWT_SECRET: ${JWT_SECRET:-Q3JhY2tJdF9sb2NhbF9kZXZlbG9wbWVudF9zZWNyZXRfa2V5XzMyX2J5dGVzX21pbmltdW0=}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      BOOTSTRAP_USERNAME: ${BOOTSTRAP_USERNAME:-crackit.admin}
+      BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD:-CrackIt@2026}
+    ports:
+      - "8080:8080"
+
+volumes:
+  crackit_postgres_data:
